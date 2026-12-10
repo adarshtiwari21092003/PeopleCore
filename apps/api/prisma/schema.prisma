@@ -1,0 +1,224 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  EMPLOYEE
+  MANAGER
+  HR
+  PAYROLL
+  ADMIN
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  HALF_DAY
+}
+
+enum PayrollStatus {
+  DRAFT
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(EMPLOYEE)
+  employee     Employee?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Department {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  code      String     @unique
+  employees Employee[]
+  createdAt DateTime   @default(now())
+}
+
+model Employee {
+  id               String              @id @default(cuid())
+  employeeCode     String              @unique
+  firstName        String
+  lastName         String
+  email            String              @unique
+  phone            String?
+  jobTitle         String
+  location         String              @default("India")
+  joinDate         DateTime
+  employmentStatus String              @default("ACTIVE")
+  managerId        String?
+  manager          Employee?           @relation("Reporting", fields: [managerId], references: [id])
+  reports          Employee[]          @relation("Reporting")
+  departmentId     String
+  department       Department          @relation(fields: [departmentId], references: [id])
+  userId           String?             @unique
+  user             User?               @relation(fields: [userId], references: [id])
+  attendance       Attendance[]
+  leaveRequests    LeaveRequest[]
+  salaryComponents SalaryComponent[]
+  payslips         Payslip[]
+  reviews          PerformanceReview[]
+  documents        EmployeeDocument[]
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([departmentId, employmentStatus])
+}
+
+model Shift {
+  id         String       @id @default(cuid())
+  name       String
+  startTime  String
+  endTime    String
+  timezone   String       @default("Asia/Kolkata")
+  attendance Attendance[]
+}
+
+model Attendance {
+  id         String           @id @default(cuid())
+  employeeId String
+  employee   Employee         @relation(fields: [employeeId], references: [id])
+  shiftId    String?
+  shift      Shift?           @relation(fields: [shiftId], references: [id])
+  workDate   DateTime
+  checkIn    DateTime?
+  checkOut   DateTime?
+  status     AttendanceStatus @default(PRESENT)
+  source     String           @default("WEB")
+  createdAt  DateTime         @default(now())
+
+  @@unique([employeeId, workDate])
+  @@index([workDate, status])
+}
+
+model LeaveRequest {
+  id         String      @id @default(cuid())
+  employeeId String
+  employee   Employee    @relation(fields: [employeeId], references: [id])
+  leaveType  String
+  startDate  DateTime
+  endDate    DateTime
+  days       Decimal     @db.Decimal(6, 2)
+  reason     String
+  status     LeaveStatus @default(PENDING)
+  decidedBy  String?
+  decidedAt  DateTime?
+  createdAt  DateTime    @default(now())
+
+  @@index([employeeId, status])
+}
+
+model SalaryComponent {
+  id            String   @id @default(cuid())
+  employeeId    String
+  employee      Employee @relation(fields: [employeeId], references: [id])
+  name          String
+  componentType String
+  amount        Decimal  @db.Decimal(12, 2)
+  taxable       Boolean  @default(true)
+  effectiveFrom DateTime
+}
+
+model PayrollPeriod {
+  id        String       @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  status    String       @default("OPEN")
+  runs      PayrollRun[]
+
+  @@unique([startDate, endDate])
+}
+
+model PayrollRun {
+  id             String        @id @default(cuid())
+  periodId       String
+  period         PayrollPeriod @relation(fields: [periodId], references: [id])
+  idempotencyKey String        @unique
+  status         PayrollStatus @default(DRAFT)
+  grossTotal     Decimal       @default(0) @db.Decimal(14, 2)
+  deductionTotal Decimal       @default(0) @db.Decimal(14, 2)
+  netTotal       Decimal       @default(0) @db.Decimal(14, 2)
+  items          PayrollItem[]
+  createdAt      DateTime      @default(now())
+
+  @@index([periodId, status])
+}
+
+model PayrollItem {
+  id         String     @id @default(cuid())
+  runId      String
+  run        PayrollRun @relation(fields: [runId], references: [id])
+  employeeId String
+  gross      Decimal    @db.Decimal(12, 2)
+  deductions Decimal    @db.Decimal(12, 2)
+  net        Decimal    @db.Decimal(12, 2)
+
+  @@unique([runId, employeeId])
+}
+
+model Payslip {
+  id          String   @id @default(cuid())
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id])
+  periodLabel String
+  gross       Decimal  @db.Decimal(12, 2)
+  deductions  Decimal  @db.Decimal(12, 2)
+  net         Decimal  @db.Decimal(12, 2)
+  issuedAt    DateTime @default(now())
+}
+
+model PerformanceReview {
+  id           String   @id @default(cuid())
+  employeeId   String
+  employee     Employee @relation(fields: [employeeId], references: [id])
+  reviewerName String
+  cycle        String
+  rating       Decimal? @db.Decimal(3, 2)
+  summary      String?
+  status       String   @default("DRAFT")
+  createdAt    DateTime @default(now())
+}
+
+model EmployeeDocument {
+  id             String    @id @default(cuid())
+  employeeId     String
+  employee       Employee  @relation(fields: [employeeId], references: [id])
+  title          String
+  storageKey     String
+  accessScope    String    @default("HR")
+  retentionUntil DateTime?
+  createdAt      DateTime  @default(now())
+}
+
+model AuditEvent {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  requestId  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+}

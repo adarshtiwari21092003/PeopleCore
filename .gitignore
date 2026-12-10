@@ -1,0 +1,36 @@
+node_modules/
+.next/
+dist/
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+coverage/
+*.log
+.DS_Store
+
+# Environment files and secrets
+.env*
+!.env.example
+
+# Local development files
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Build and cache files
+node_modules/
+.next/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+coverage/
+*.log
+.DS_Store
+
+.gitignore.backup
+
+# Local backup files
+*.backup*
