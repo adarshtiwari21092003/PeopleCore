@@ -16,6 +16,18 @@ const PORT = Number(process.env.PORT || 4000);
 const JWT_SECRET = process.env.JWT_SECRET || 'local-only-change-me';
 app.use(helmet());
 app.use(cors({origin:process.env.WEB_ORIGIN || 'http://localhost:3000',credentials:true}));
+app.use((req:Request,_res:Response,next:NextFunction)=>{
+  if(req.method==='POST'){
+    console.log(JSON.stringify({
+      level:'request-debug',
+      method:req.method,
+      path:req.path,
+      contentType:req.headers['content-type'],
+      contentLength:req.headers['content-length']
+    }));
+  }
+  next();
+});
 app.use(express.json({limit:'1mb'}));
 app.use(rateLimit({windowMs:60_000,limit:120,standardHeaders:true,legacyHeaders:false}));
 app.use((req:Request,res:Response,next:NextFunction)=>{(req as any).requestId=randomUUID();res.setHeader('X-Request-ID',(req as any).requestId);next();});
