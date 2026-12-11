@@ -125,7 +125,7 @@ app.post('/api/v1/payroll/runs',auth,allow(Role.PAYROLL,Role.HR,Role.ADMIN),asyn
   const run=await prisma.payrollRun.create({data:{periodId:period.id,idempotencyKey:p.data.idempotencyKey,status:'DRAFT'}});
   res.status(201).json({data:run,message:'Draft payroll run created. Calculation service integration is required before approval.'});
 }));
-app.use((err:unknown,req:Request,res:Response,_next:NextFunction)=>{const requestId=(req as any).requestId;console.error(JSON.stringify({level:'error',requestId,error:err instanceof Error?err.message:'unknown'}));res.status(500).json({error:{code:'INTERNAL_ERROR',message:'Something went wrong. Please retry later.',requestId}});});
+app.use((err:unknown,req:Request,res:Response,_next:NextFunction)=>{const requestId=(req as any).requestId;console.error(JSON.stringify({level:'error',requestId,error:err instanceof Error?err.message:'unknown',stack:err instanceof Error?err.stack:undefined}));res.status(500).json({error:{code:'INTERNAL_ERROR',message:'Something went wrong. Please retry later.',requestId}});});
 const server=app.listen(PORT,()=>console.log(`PeopleCore API listening on ${PORT}`));
 process.on('SIGTERM',()=>server.close(()=>prisma.$disconnect()));
 export {app};
