@@ -10,6 +10,7 @@ import { PrismaClient, Role } from '@prisma/client';
 import { z } from 'zod';
 
 const app = express();
+app.set('trust proxy', 1);
 const prisma = new PrismaClient();
 const PORT = Number(process.env.PORT || 4000);
 const JWT_SECRET = process.env.JWT_SECRET || 'local-only-change-me';
